@@ -24,7 +24,7 @@ function Item({ name, price }) {
           value={quantity}
           onChange={(event) => setQuantity(event.target.value)}
         />
-        <button>Přidat do košíku</button>
+        <button>Add to basket</button>
       </form>
     </div>
   );
