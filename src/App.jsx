@@ -1,122 +1,100 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import React from "react";
+import "./App.css";
+import Navigation from "./components/Navigation";
+import { Outlet } from "react-router";
+
+function reducer(shoppingCart, action) {
+  switch (action.type) {
+    case "add-item": {
+      const newCart = [...shoppingCart, action.newItem];
+      return newCart;
+    }
+    case "increase-amount": {
+      return shoppingCart.map((item, index) =>
+        index === action.index
+          ? {
+              ...item,
+              quantity: Number(item.quantity) + Number(action.quantity),
+            }
+          : item
+      );
+    }
+    case "set-amount": {
+      return shoppingCart.map((item) =>
+        item.name === action.name
+          ? {
+              ...item,
+              quantity: Number(action.quantity),
+            }
+          : item
+      );
+    }
+    case "remove-item": {
+      return shoppingCart.filter((item) => item.name !== action.name);
+    }
+  }
+}
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [shoppingCart, dispatch] = React.useReducer(reducer, []);
+
+  const itemCountInBasket =
+    shoppingCart.length > 0
+      ? shoppingCart.reduce(
+          (accumulator, currentValue) =>
+            accumulator + Number(currentValue.quantity),
+          0
+        )
+      : 0;
+
+  const totalCost =
+    shoppingCart.length > 0
+      ? shoppingCart.reduce(
+          (accumulator, currentValue) =>
+            accumulator + Number(currentValue.quantity) * currentValue.price,
+          0
+        )
+      : 0;
+
+  function handleItemAddition(addedItem) {
+    const itemIndex = shoppingCart.findIndex(
+      (element) => element.name === addedItem.name
+    );
+
+    // itemIndex === -1 means that no item with matching name has been found in shopping cart, default behavior of findIndex function
+    if (itemIndex === -1) {
+      dispatch({ type: "add-item", newItem: addedItem });
+      return;
+    }
+    dispatch({
+      type: "increase-amount",
+      index: itemIndex,
+      quantity: addedItem.quantity,
+    });
+  }
+
+  function removeItemFromCart(name) {
+    dispatch({ type: "remove-item", name });
+  }
+
+  function changeQuantity(name, quantity) {
+    dispatch({ type: "set-amount", name, quantity });
+  }
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <Navigation itemCount={itemCountInBasket}></Navigation>
+      <Outlet
+        context={{
+          handleItemAddition,
+          shoppingCart,
+          totalCost,
+          removeItemFromCart,
+          changeQuantity,
+        }}
+      />
     </>
-  )
+  );
 }
 
-export default App
+export default App;
